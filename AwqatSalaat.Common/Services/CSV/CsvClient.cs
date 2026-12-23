@@ -1,5 +1,4 @@
 ﻿using AwqatSalaat.Configurations;
-using AwqatSalaat.Helpers;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Serilog;
@@ -85,7 +84,7 @@ namespace AwqatSalaat.Services.CSV
                         }
                         else
                         {
-                            var dates = req.Range == CsvImportRange.Year ? GetYearDates(req.Date.Year) : GetMonthDates();
+                            var dates = req.Range == CsvImportRange.Year ? GetYearDates(req.Date.Year) : GetMonthDates(req.Date.Year, req.Date.Month);
 
                             foreach (var date in dates)
                             {
@@ -156,10 +155,9 @@ namespace AwqatSalaat.Services.CSV
             }
         }
 
-        private static IEnumerable<DateTime> GetMonthDates()
+        // Same for a month file: it is used for the requested month
+        private static IEnumerable<DateTime> GetMonthDates(int year, int month)
         {
-            int year = TimeStamp.Date.Year;
-            int month = TimeStamp.Date.Month;
             var date = new DateTime(year, month, 1);
 
             while (date.Month == month)

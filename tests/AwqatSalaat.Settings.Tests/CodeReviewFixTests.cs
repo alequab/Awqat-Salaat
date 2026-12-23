@@ -77,6 +77,21 @@ namespace AwqatSalaat.Settings.Tests
         }
 
         [Fact]
+        public void Csv_MonthFileWithoutDates_UsesTheRequestedMonth()
+        {
+            // On the last day of a month after Isha the widget asks for the next month
+            var rows = Enumerable.Range(0, 31).Select(_ => ",,05:30,07:00,12:00,14:30,17:00,18:30").ToArray();
+            var request = Request(WriteCsv(rows), new DateTime(2027, 2, 1), hasDateColumn: false);
+            request.Range = CsvImportRange.Month;
+            request.GetEntireMonth = true;
+
+            var data = new CsvClient().GetDataAsync(request).GetAwaiter().GetResult();
+
+            Assert.Equal(28, data.Times.Count);
+            Assert.True(data.Times.ContainsKey(new DateTime(2027, 2, 1)), "no data for 1 February 2027");
+        }
+
+        [Fact]
         public void Csv_IshaAfterMidnight_BelongsToTheNextDay()
         {
             var path = WriteCsv("21,6,00:50,03:31,13:00,17:23,22:08,00:50");

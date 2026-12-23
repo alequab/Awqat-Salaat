@@ -163,12 +163,14 @@ namespace AwqatSalaat.ViewModels
                             error = ServiceValdiationError.MissingCsvDayOrMonthColumn;
                         }
                     }
-                    else if (Realtime.CSV_Map_Fajr == -1
+
+                    if (error == ServiceValdiationError.None
+                        && (Realtime.CSV_Map_Fajr == -1
                         || Realtime.CSV_Map_Shuruq == -1
                         || Realtime.CSV_Map_Dhuhr == -1
                         || Realtime.CSV_Map_Asr == -1
                         || Realtime.CSV_Map_Maghrib == -1
-                        || Realtime.CSV_Map_Isha == -1)
+                        || Realtime.CSV_Map_Isha == -1))
                     {
                         error = ServiceValdiationError.MissingCsvTimeColumn;
                     }
@@ -276,6 +278,7 @@ namespace AwqatSalaat.ViewModels
         {
             Log.Information("[Settings] Cancel invoked");
             CopySettings(fromOriginal: true);
+            DiyanetLocator.RestoreSaved();
             Cleanup();
         }
 

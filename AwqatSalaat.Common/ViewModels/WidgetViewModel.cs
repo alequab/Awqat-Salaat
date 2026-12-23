@@ -31,6 +31,7 @@ namespace AwqatSalaat.ViewModels
         private PrayerTimeViewModel displayedTime;
         private bool isRefreshing;
         private bool isNotificationActive;
+        private PrayerTimeViewModel notifiedTime;
         private DateTime displayedDate = TimeStamp.Date;
         private string error, city, country;
         private Dictionary<DateTime, PrayerTimes> latestData;
@@ -151,6 +152,11 @@ namespace AwqatSalaat.ViewModels
                 Properties.PersistentCache.Default.Save();
                 RefreshData();
             }
+            else if (IsShowingTimes && latestData != null)
+            {
+                // The adjustments or Shuruq visibility may have changed which time is next
+                Update();
+            }
 
             OnPropertyChanged(nameof(DisplayedDate));
         }
@@ -221,7 +227,11 @@ namespace AwqatSalaat.ViewModels
                 }
                 else if (prayerTime.State == PrayerTimeState.Next || prayerTime.State == PrayerTimeState.EnteredRecently || prayerTime.State == PrayerTimeState.Entered)
                 {
-                    OnNearNotificationStopped();
+                    // On WinUI the changes arrive late, so this may be about a time that entered before the reminder started
+                    if (notifiedTime?.State != PrayerTimeState.Near)
+                    {
+                        OnNearNotificationStopped();
+                    }
                 }
             }
         }
@@ -368,8 +378,11 @@ namespace AwqatSalaat.ViewModels
         {
             if (isRefreshing)
             {
+                // If the service settings have changed, the running refresh starts over when it ends
                 return;
             }
+
+            var client = serviceClient;
 
             try
             {
@@ -379,20 +392,30 @@ namespace AwqatSalaat.ViewModels
 
                 IRequest request = BuildRequest(DisplayedDate, true);
 
-                var apiResponse = await serviceClient.GetDataAsync(request);
+                var apiResponse = await client.GetDataAsync(request);
+
+                if (client != serviceClient)
+                {
+                    return;
+                }
 
                 // We switch to next day when Isha has entered
                 if (SwitchToNextDay(apiResponse.Times))
                 {
-                    if (TimeStamp.Date.Month != TimeStamp.NextDate.Month && serviceClient.SupportMonthlyData)
+                    if (TimeStamp.Date.Month != TimeStamp.NextDate.Month && client.SupportMonthlyData)
                     {
                         Log.Information("Fetching data for next month");
                         request = BuildRequest(TimeStamp.NextDate, true);
-                        apiResponse = await serviceClient.GetDataAsync(request);
+                        apiResponse = await client.GetDataAsync(request);
+
+                        if (client != serviceClient)
+                        {
+                            return;
+                        }
                     }
                 }
 
-                if (!serviceClient.SupportMonthlyData && apiResponse?.Times?.Count == 1)
+                if (!client.SupportMonthlyData && apiResponse?.Times?.Count == 1)
                 {
                     var availableDataTime = apiResponse.Times.Keys.Single();
 
@@ -413,7 +436,11 @@ namespace AwqatSalaat.ViewModels
                     }
                 }
 
-                OnDataLoaded(apiResponse);
+                if (!OnDataLoaded(apiResponse))
+                {
+                    // e.g. a CSV file that doesn't cover this day
+                    throw new InvalidOperationException(LocaleManager.Default.Get("UI.Settings.NoResult"));
+                }
 
                 if (WidgetSettings.Settings.Service != PrayerTimesService.Local)
                 {
@@ -423,13 +450,15 @@ namespace AwqatSalaat.ViewModels
                     Properties.PersistentCache.Default.Save();
                 }
             }
-            catch (NetworkException nex)
+            // HttpClient throws TaskCanceledException when the server doesn't answer in time
+            catch (Exception ex) when (ex is NetworkException || ex is TaskCanceledException)
             {
-                Log.Error(nex, $"Refreshing data failed: {nex.Message}");
+                var message = ex is NetworkException ? ex.Message : "Could not reach the server.";
+                Log.Error(ex, $"Refreshing data failed: {message}");
 
                 if (!WidgetSettings.Settings.IsConfigured || latestData is null)
                 {
-                    ErrorMessage = nex.Message;
+                    ErrorMessage = message;
                 }
                 else if (!(latestData is null))
                 {
@@ -447,7 +476,7 @@ namespace AwqatSalaat.ViewModels
                     }
                     catch
                     {
-                        ErrorMessage = nex.Message;
+                        ErrorMessage = message;
                     }
                 }
             }
@@ -478,6 +507,12 @@ namespace AwqatSalaat.ViewModels
             {
                 IsRefreshing = false;
                 Log.Information("End refreshing data");
+
+                if (client != serviceClient)
+                {
+                    Log.Information("Service settings changed during the refresh");
+                    await RefreshData();
+                }
             }
         }
 
@@ -487,6 +522,7 @@ namespace AwqatSalaat.ViewModels
             {
                 Log.Information($"Start notification for coming time: {next?.Key}");
                 isNotificationActive = true;
+                notifiedTime = next;
                 NearNotificationStarted?.Invoke();
             }
         }
@@ -497,6 +533,7 @@ namespace AwqatSalaat.ViewModels
             {
                 Log.Information($"Stop notification for coming time: {next?.Key}");
                 isNotificationActive = false;
+                notifiedTime = null;
                 NearNotificationStopped?.Invoke();
             }
         }

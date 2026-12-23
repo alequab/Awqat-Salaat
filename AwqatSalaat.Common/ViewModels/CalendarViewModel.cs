@@ -81,17 +81,7 @@ namespace AwqatSalaat.ViewModels
 
                 if (UseHijriCalendar && times?.Count > 0)
                 {
-                    var min = times.Keys.Min();
-
-                    if (min > dateTime)
-                    {
-                        await AddMissingNegative(serviceClient, times, dateTime, (min - dateTime).Days);
-                    }
-                    else if (dateTime > min)
-                    {
-                        await AddMissingPositive(serviceClient, times, dateTime);
-                    }
-
+                    await AddMissingDays(serviceClient, times, dateTime, calendar);
                     times = FilterHijriRecords(times, HijriMonth, calendar);
                 }
 
@@ -109,34 +99,37 @@ namespace AwqatSalaat.ViewModels
             }
         }
 
-        private async Task AddMissingNegative(IServiceClient serviceClient, Dictionary<DateTime, PrayerTimes> data, DateTime dateTime, int count)
+        // A service that only knows Gregorian months, or whose Hijri dates differ from the selected calendar,
+        // may leave out the first or last days of the month: they are in the previous or next month of the service
+        internal async Task AddMissingDays(IServiceClient serviceClient, Dictionary<DateTime, PrayerTimes> data, DateTime firstDay, Calendar calendar)
         {
-            Log.Debug("AddMissingNegative");
-            var monthOffset = HijriMonth == 1 ? 11 : -1;
-            var yearOffset = HijriMonth == 1 ? -1 : 0;
-            var request = BuildRequest(dateTime.AddMonths(-1), monthOffset, yearOffset);
+            var lastDay = firstDay.AddDays(calendar.GetDaysInMonth(HijriYear, HijriMonth) - 1);
 
-            var result = await serviceClient.GetDataAsync(request);
-
-            foreach (var time in result.Times.Where(kv => kv.Key <= dateTime).OrderByDescending(kv => kv.Key).Take(count))
+            if (data.Keys.Min() > firstDay)
             {
-                data.Add(time.Key, time.Value);
+                Log.Debug("Adding missing days from the previous month");
+                await AddMonth(-1);
             }
-        }
 
-        private async Task AddMissingPositive(IServiceClient serviceClient, Dictionary<DateTime, PrayerTimes> data, DateTime dateTime)
-        {
-            Log.Debug("AddMissingPositive");
-            var last = data.Keys.Last();
-            var monthOffset = HijriMonth == 12 ? -11 : 1;
-            var yearOffset = HijriMonth == 12 ? 1 : 0;
-            var request = BuildRequest(dateTime.AddMonths(1), monthOffset, yearOffset);
-
-            var result = await serviceClient.GetDataAsync(request);
-
-            foreach (var time in result.Times.Where(kv => kv.Key > last))
+            // A Hijri month that starts on 31 January ends in March
+            for (int offset = 1; offset <= 2 && data.Keys.Max() < lastDay; offset++)
             {
-                data.Add(time.Key, time.Value);
+                Log.Debug("Adding missing days from the next month");
+                await AddMonth(offset);
+            }
+
+            async Task AddMonth(int offset)
+            {
+                var gregorianMonth = new DateTime(firstDay.Year, firstDay.Month, 1).AddMonths(offset);
+                var month = HijriMonth + offset;
+                var yearOffset = month < 1 ? -1 : month > 12 ? 1 : 0;
+                var request = BuildRequest(gregorianMonth, offset - yearOffset * 12, yearOffset);
+                var result = await serviceClient.GetDataAsync(request);
+
+                foreach (var time in result.Times.Where(kv => kv.Key >= firstDay && kv.Key <= lastDay && !data.ContainsKey(kv.Key)))
+                {
+                    data.Add(time.Key, time.Value);
+                }
             }
         }
 

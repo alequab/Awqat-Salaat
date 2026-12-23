@@ -137,6 +137,69 @@ namespace AwqatSalaat.Settings.Tests
             Assert.Null(vm.SelectedCity);
         }
 
+        [Fact]
+        public async Task Cancel_ShowsTheSavedChoiceAgain()
+        {
+            settings.IsConfigured = true;
+            settings.DiyanetCountry = 35;
+            settings.DiyanetCity = 657;
+            settings.DiyanetDistrict = 11600;
+            var vm = new WidgetSettingsViewModel();
+            var locator = vm.DiyanetLocator;
+            UseFakePlaces(locator);
+            await locator.EnsureLoadedAsync();
+            locator.SelectedDistrict = locator.Districts.Single(d => d.Name == "WIEN");
+
+            vm.Cancel.Execute(null);
+            await WaitIdle(locator); // the panel stays loaded, so nobody else loads the lists again
+
+            Assert.Equal(11600, vm.Realtime.DiyanetDistrict);
+            Assert.Equal("GRAZ", locator.SelectedDistrict?.Name);
+        }
+
+        [Fact]
+        public async Task Cancel_WhileLoading_KeepsTheSavedDistrict()
+        {
+            settings.IsConfigured = true;
+            settings.DiyanetCountry = 2;
+            settings.DiyanetCity = 539;
+            settings.DiyanetDistrict = 9541;
+            var vm = new WidgetSettingsViewModel();
+            var locator = vm.DiyanetLocator;
+            UseFakePlaces(locator);
+            await locator.EnsureLoadedAsync();
+            var cities = new TaskCompletionSource<IList<DiyanetPlace>>();
+            var loadCities = locator.LoadCities;
+            locator.LoadCities = id => id == 35 ? cities.Task : loadCities(id);
+            locator.SelectedCountry = locator.Countries.Single(c => c.Name == "AUSTRIA");
+
+            vm.Cancel.Execute(null);
+            cities.SetResult(new[] { new DiyanetPlace(657, "AUSTRIA") });
+            await WaitIdle(locator);
+
+            Assert.Equal(539, vm.Realtime.DiyanetCity);
+            Assert.Equal("ISTANBUL", locator.SelectedCity?.Name);
+            Assert.Equal(9541, vm.Realtime.DiyanetDistrict);
+        }
+
+        [Fact]
+        public async Task Locator_LateAnswerForAnotherCountry_IsIgnored()
+        {
+            var vm = FakeLocator(settings);
+            await vm.EnsureLoadedAsync();
+            var loadCities = vm.LoadCities;
+            var late = new TaskCompletionSource<IList<DiyanetPlace>>();
+            vm.LoadCities = id => id == 35 ? late.Task : loadCities(id);
+
+            vm.SelectedCountry = vm.Countries.Single(c => c.Name == "AUSTRIA");
+            vm.SelectedCountry = vm.Countries.Single(c => c.Name == "TÜRKİYE");
+            late.SetResult(await loadCities(35));
+            await WaitIdle(vm);
+
+            Assert.Equal(new[] { "ISTANBUL", "ANKARA" }, vm.Cities.Select(c => c.Name));
+            Assert.NotEqual(657, settings.DiyanetCity);
+        }
+
         [Theory]
         [InlineData("en")]
         [InlineData("ar")]
@@ -161,6 +224,13 @@ namespace AwqatSalaat.Settings.Tests
 
         private static DiyanetLocationViewModel FakeLocator(Properties.Settings target)
         {
+            var vm = new DiyanetLocationViewModel(target);
+            UseFakePlaces(vm);
+            return vm;
+        }
+
+        private static void UseFakePlaces(DiyanetLocationViewModel vm)
+        {
             IList<DiyanetPlace> countries = new[] { new DiyanetPlace(35, "AUSTRIA"), new DiyanetPlace(2, "TÜRKİYE") };
             var cities = new Dictionary<int, IList<DiyanetPlace>>
             {
@@ -172,12 +242,9 @@ namespace AwqatSalaat.Settings.Tests
                 [657] = new[] { new DiyanetPlace(11600, "GRAZ"), new DiyanetPlace(11618, "WIEN") },
             };
 
-            return new DiyanetLocationViewModel(target)
-            {
-                LoadCountries = () => Task.FromResult(countries),
-                LoadCities = id => Task.FromResult(cities[id]),
-                LoadDistricts = id => Task.FromResult(districts.TryGetValue(id, out var d) ? d : (IList<DiyanetPlace>)new DiyanetPlace[0]),
-            };
+            vm.LoadCountries = () => Task.FromResult(countries);
+            vm.LoadCities = id => Task.FromResult(cities[id]);
+            vm.LoadDistricts = id => Task.FromResult(districts.TryGetValue(id, out var d) ? d : (IList<DiyanetPlace>)new DiyanetPlace[0]);
         }
 
         private static async Task WaitIdle(DiyanetLocationViewModel vm)

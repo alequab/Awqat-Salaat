@@ -6,6 +6,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -24,6 +25,10 @@ namespace AwqatSalaat.ViewModels
         private Place pendingPlace;
         private CancellationTokenSource cancellationTokenSource;
         private readonly Settings settings;
+
+        // Tests replace the API calls
+        internal Func<string, CancellationToken, Task<Place[]>> Search = NominatimClient.Search;
+        internal Func<decimal, decimal, CancellationToken, Task<Place>> Reverse = NominatimClient.Reverse;
 
         public bool DetectByCountryCode
         {
@@ -121,31 +126,37 @@ namespace AwqatSalaat.ViewModels
         {
             Log.Debug("Check invoked");
             cancellationTokenSource?.Cancel();
+            var cts = new CancellationTokenSource();
+            cancellationTokenSource = cts;
 
             try
             {
                 Reset();
 
+                IsBusy = false; // a running search was cancelled above
                 IsChecking = true;
                 PendingCheck = true;
+                var result = await Reverse(settings.Latitude, settings.Longitude, cts.Token);
 
-                cancellationTokenSource = new CancellationTokenSource();
-                var result = await NominatimClient.Reverse(settings.Latitude, settings.Longitude, cancellationTokenSource.Token);
-
-                if (IsValidPlace(result))
+                if (!cts.IsCancellationRequested && IsValidPlace(result))
                 {
                     PendingPlace = result;
                 }
             }
-            catch (NominatimException nx)
+            catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
+            catch (Exception ex)
             {
-                Log.Error(nx, $"Checking coords failed: {nx.Message}");
-                Error = nx.Message;
+                Log.Error(ex, $"Checking coords failed: {ex.Message}");
+                Error = GetErrorMessage(ex);
             }
             finally
             {
-                IsChecking = false;
-                cancellationTokenSource = null;
+                // A newer check or search may be running
+                if (cancellationTokenSource == cts)
+                {
+                    IsChecking = false;
+                    cancellationTokenSource = null;
+                }
             }
         }
 
@@ -153,32 +164,49 @@ namespace AwqatSalaat.ViewModels
         {
             Log.Debug($"Querying for a location: {query}");
             cancellationTokenSource?.Cancel();
+            var cts = new CancellationTokenSource();
+            cancellationTokenSource = cts;
 
             try
             {
                 Reset();
+                IsChecking = false; // a running check was cancelled above
 
                 if (!string.IsNullOrEmpty(query))
                 {
                     IsBusy = true;
 
-                    cancellationTokenSource = new CancellationTokenSource();
-                    var result = await NominatimClient.Search(query, cancellationTokenSource.Token);
+                    var result = await Search(query, cts.Token);
+
+                    if (cts.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
                     Places = result?.Where(IsValidPlace).ToArray();
                     Log.Debug("Found: " + (places is null ? "None" : $"{places.Count} places"));
                 }
             }
-            catch (NominatimException nx)
+            catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
+            catch (Exception ex)
             {
-                Log.Error(nx, $"Querying failed: {nx.Message}");
-                Error = nx.Message;
+                Log.Error(ex, $"Querying failed: {ex.Message}");
+                Error = GetErrorMessage(ex);
             }
             finally
             {
-                IsBusy = false;
-                cancellationTokenSource = null;
+                // A newer search may be running
+                if (cancellationTokenSource == cts)
+                {
+                    IsBusy = false;
+                    cancellationTokenSource = null;
+                }
             }
         }
+
+        // HttpClient throws HttpRequestException when offline and TaskCanceledException on a timeout
+        private static string GetErrorMessage(Exception ex)
+            => ex is HttpRequestException || ex is OperationCanceledException ? "Could not reach the server." : ex.Message;
 
         private bool IsValidPlace(Place place)
         {

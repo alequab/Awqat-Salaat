@@ -19,6 +19,7 @@ namespace AwqatSalaat.ViewModels
         private IList<DiyanetPlace> countries, cities, districts;
         private DiyanetPlace country, city, district;
         private bool isBusy, restoring;
+        private int loadId;
         private string error;
 
         // Tests replace the API calls
@@ -88,7 +89,14 @@ namespace AwqatSalaat.ViewModels
 
             await RunAsync(async () =>
             {
+                int id = loadId;
                 var list = await LoadCountries();
+
+                if (id != loadId)
+                {
+                    return;
+                }
+
                 restoring = true;
                 Countries = list;
                 SelectedCountry = list.FirstOrDefault(c => c.Id == settings.DiyanetCountry);
@@ -101,6 +109,30 @@ namespace AwqatSalaat.ViewModels
             });
         }
 
+        /// <summary>Drops an unsaved choice and shows the saved one again, if the lists were loaded.</summary>
+        public void RestoreSaved()
+        {
+            bool wasLoaded = countries != null || isBusy;
+            loadId++; // ignore the answers that are still on the way
+            restoring = true;
+            SelectedDistrict = null;
+            SelectedCity = null;
+            SelectedCountry = null;
+            Districts = null;
+            Cities = null;
+            Countries = null;
+            restoring = false;
+            isRestoringSaved = false;
+            Error = null;
+            IsBusy = false;
+
+            if (wasLoaded)
+            {
+                // The settings panel may stay loaded, so nothing else would load the lists again
+                _ = EnsureLoadedAsync();
+            }
+        }
+
         private Task LoadCitiesAsync(int countryId, int selectId) => RunAsync(() => LoadCitiesCoreAsync(countryId, selectId));
 
         private Task LoadDistrictsAsync(int cityId, int selectId) => RunAsync(() => LoadDistrictsCoreAsync(cityId, selectId));
@@ -109,7 +141,14 @@ namespace AwqatSalaat.ViewModels
         {
             ClearDistrict();
             Cities = null;
+            int id = loadId;
             var list = await LoadCities(countryId);
+
+            if (id != loadId)
+            {
+                return;
+            }
+
             Cities = list;
             // Some countries have a single "city" (e.g. Austria), select it to save a click
             var selected = list.FirstOrDefault(c => c.Id == selectId) ?? (list.Count == 1 ? list[0] : null);
@@ -128,7 +167,14 @@ namespace AwqatSalaat.ViewModels
         private async Task LoadDistrictsCoreAsync(int cityId, int selectId)
         {
             ClearDistrict();
+            int id = loadId;
             var list = await LoadDistricts(cityId);
+
+            if (id != loadId)
+            {
+                return;
+            }
+
             Districts = list;
 
             restoring = true;
@@ -155,6 +201,7 @@ namespace AwqatSalaat.ViewModels
 
         private async Task RunAsync(Func<Task> action)
         {
+            int id = ++loadId;
             IsBusy = true;
             Error = null;
             isRestoringSaved = countries is null;
@@ -166,13 +213,20 @@ namespace AwqatSalaat.ViewModels
             catch (Exception ex)
             {
                 Log.Warning(ex, $"[Diyanet] Could not load locations: {ex.Message}");
-                Error = ex.Message;
+
+                if (id == loadId)
+                {
+                    Error = ex.Message;
+                }
             }
             finally
             {
-                restoring = false;
-                isRestoringSaved = false;
-                IsBusy = false;
+                if (id == loadId)
+                {
+                    restoring = false;
+                    isRestoringSaved = false;
+                    IsBusy = false;
+                }
             }
         }
     }

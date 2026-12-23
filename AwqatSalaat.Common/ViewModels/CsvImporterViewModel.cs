@@ -141,7 +141,31 @@ namespace AwqatSalaat.ViewModels
 #endif
             }
 
+            RestoreColumnsMap();
             OnPropertyChanged(nameof(AreColumnsLoaded));
+        }
+
+        // Refilling the list empties the columns' boxes while the settings keep their values, so the boxes are updated here.
+        // Columns that the file doesn't have are unset.
+        private void RestoreColumnsMap()
+        {
+            var names = new[]
+            {
+                nameof(Settings.CSV_Map_Fajr), nameof(Settings.CSV_Map_Shuruq), nameof(Settings.CSV_Map_Dhuhr),
+                nameof(Settings.CSV_Map_Asr), nameof(Settings.CSV_Map_Maghrib), nameof(Settings.CSV_Map_Isha),
+                nameof(Settings.CSV_Map_Date), nameof(Settings.CSV_Map_Day), nameof(Settings.CSV_Map_Month),
+            };
+
+            foreach (var name in names)
+            {
+                var column = (int)settings[name];
+                settings[name] = -1;
+
+                if (column < Columns.Count)
+                {
+                    settings[name] = column;
+                }
+            }
         }
     }
 }

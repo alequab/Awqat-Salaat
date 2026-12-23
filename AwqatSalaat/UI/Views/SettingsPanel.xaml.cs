@@ -74,6 +74,16 @@ namespace AwqatSalaat.UI.Views
             OnServiceChanged();
         }
 
+        // MessageBox would close the popup, and the unsaved changes would be lost
+        private void ShowMessage(Action show)
+        {
+            ParentPopup.StaysOpen = true;
+            ParentPopup.IsTopMost = false;
+            show();
+            ParentPopup.StaysOpen = false;
+            ParentPopup.IsTopMost = true;
+        }
+
         private void ViewModel_SaveRejected(string error)
         {
             ParentPopup.StaysOpen = true;
@@ -148,7 +158,7 @@ namespace AwqatSalaat.UI.Views
                 {
                     if (notifyIfNotAllowed && started)
                     {
-                        MessageBox.Show(LocaleManager.Default.Get("Dialog.LocationAccessDenied"), LocaleManager.Default.Get("Data.AppName"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                        ShowMessage(() => MessageBoxEx.Warning(LocaleManager.Default.Get("Dialog.LocationAccessDenied")));
                     }
 
                     Log.Information("Auto-geolocation: " + (started ? "Access denied" : "Watcher not started"));
@@ -168,6 +178,12 @@ namespace AwqatSalaat.UI.Views
                 watcher.PositionChanged -= Watcher_PositionChanged;
                 watcher.Stop();
                 watcher.Dispose();
+
+                if (!ViewModel.IsOpen)
+                {
+                    Log.Information("Auto-geolocation: settings were closed meanwhile");
+                    return;
+                }
 
                 ViewModel.Realtime.LocationDetection = Data.LocationDetectionMode.ByCoordinates;
                 ViewModel.Realtime.Latitude = (decimal)e.Position.Location.Latitude;
@@ -300,23 +316,19 @@ namespace AwqatSalaat.UI.Views
         {
             if (openFileDialog is null)
             {
-                openFileDialog = new OpenFileDialog()
-                {
-                    Filter = "Audio Files(*.wav;*.wma;*.mp3;*.aac)|*.wav;*.wma;*.mp3;*.aac;"
-                };
+                openFileDialog = new OpenFileDialog();
             }
 
-            if (initialPath == string.Empty)
-            {
-                initialPath = null;
-            }
+            // The dialog is shared with the CSV file
+            openFileDialog.Filter = "Audio Files(*.wav;*.wma;*.mp3;*.aac)|*.wav;*.wma;*.mp3;*.aac;";
+            openFileDialog.FileName = "";
 
             ParentPopup.StaysOpen = true;
             ParentPopup.IsTopMost = false;
 
             try
             {
-                openFileDialog.InitialDirectory = Path.GetDirectoryName(initialPath);
+                openFileDialog.InitialDirectory = GetDirectory(initialPath);
 
                 if (openFileDialog.ShowDialog() == true)
                 {
@@ -332,6 +344,20 @@ namespace AwqatSalaat.UI.Views
             }
 
             return null;
+        }
+
+        // The path can be typed by the user, e.g. with quotes around it
+        private static string GetDirectory(string path)
+        {
+            try
+            {
+                return string.IsNullOrEmpty(path) ? null : Path.GetDirectoryName(path);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, $"Invalid path: {path}");
+                return null;
+            }
         }
 
         private void Expander_Expanded(object sender, RoutedEventArgs e)
@@ -361,7 +387,7 @@ namespace AwqatSalaat.UI.Views
         {
             if (!File.Exists(LogManager.LogsPath))
             {
-                MessageBoxEx.Info(Properties.Resources.Dialog_LogsFileNotFound);
+                ShowMessage(() => MessageBoxEx.Info(Properties.Resources.Dialog_LogsFileNotFound));
                 return;
             }
 
@@ -374,11 +400,12 @@ namespace AwqatSalaat.UI.Views
 
             if (openFileDialog is null)
             {
-                openFileDialog = new OpenFileDialog()
-                {
-                    Filter = "CSV Files(*.csv)|*.csv;"
-                };
+                openFileDialog = new OpenFileDialog();
             }
+
+            // The dialog is shared with the sounds
+            openFileDialog.Filter = "CSV Files(*.csv)|*.csv;";
+            openFileDialog.FileName = "";
 
             ParentPopup.StaysOpen = true;
             ParentPopup.IsTopMost = false;

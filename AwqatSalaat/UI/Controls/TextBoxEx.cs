@@ -63,14 +63,16 @@ namespace AwqatSalaat.UI.Controls
             ToggleDropDown();
         }
 
-        protected override void OnKeyUp(KeyEventArgs e)
+        protected override void OnKeyDown(KeyEventArgs e)
         {
-            base.OnKeyUp(e);
-
-            if (e.Key == Key.Escape)
+            // Handled here, otherwise the parent popup closes too
+            if (e.Key == Key.Escape && IsDropDownOpen)
             {
                 IsDropDownOpen = false;
+                e.Handled = true;
             }
+
+            base.OnKeyDown(e);
         }
 
         protected override void OnLostFocus(RoutedEventArgs e)

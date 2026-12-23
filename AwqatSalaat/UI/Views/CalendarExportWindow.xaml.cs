@@ -65,29 +65,46 @@ namespace AwqatSalaat.UI.Views
                 return;
             }
 
-            var target = new RenderTargetBitmap(ExportWidth, ExportHeight, DPI, DPI, PixelFormats.Default);
-
-            target.Render(doc);
-
-            using (var fileStream = new FileStream(saveFileDialog.FileName, FileMode.Create))
+            try
             {
-                BitmapEncoder encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(target));
-                encoder.Save(fileStream);
-            }
+                var target = new RenderTargetBitmap(ExportWidth, ExportHeight, DPI, DPI, PixelFormats.Default);
 
-            Log.Information("Export done");
+                target.Render(doc);
+
+                using (var fileStream = new FileStream(saveFileDialog.FileName, FileMode.Create))
+                {
+                    BitmapEncoder encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(target));
+                    encoder.Save(fileStream);
+                }
+
+                Log.Information("Export done");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Export failed: {ex.Message}");
+                MessageBoxEx.Error(ex.Message, Title);
+            }
         }
 
         private void Print_Click(object sender, RoutedEventArgs e)
         {
             Log.Information("Clicked on Print");
-            PrintDialog printDialog = new PrintDialog();
 
-            if (printDialog.ShowDialog() == true)
+            try
             {
-                printDialog.PrintVisual(doc, "Awqat Salaat - Calendar");
-                Log.Information("Print request queued");
+                PrintDialog printDialog = new PrintDialog();
+
+                if (printDialog.ShowDialog() == true)
+                {
+                    printDialog.PrintVisual(doc, "Awqat Salaat - Calendar");
+                    Log.Information("Print request queued");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Print failed: {ex.Message}");
+                MessageBoxEx.Error(ex.Message, $"{LocaleManager.Default.Get("UI.Calendar.Print")} - {LocaleManager.Default.Get("Data.AppName")}");
             }
         }
 

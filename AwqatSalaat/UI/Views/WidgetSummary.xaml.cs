@@ -164,6 +164,8 @@ namespace AwqatSalaat.UI.Views
 
         private void ViewModel_NearNotificationStarted()
         {
+            reminderSoundFile = ViewModel.WidgetSettings.Settings.NotificationSoundFilePath;
+
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 var file = ViewModel.WidgetSettings.Settings.NotificationSoundFilePath;
@@ -180,6 +182,8 @@ namespace AwqatSalaat.UI.Views
                 currentAudioSession?.End();
             }));
         }
+
+        private string reminderSoundFile;
 
         private void PlaySound(AudioPlayerSession session)
         {
@@ -280,6 +284,14 @@ namespace AwqatSalaat.UI.Views
         private void UpdateNotificationSound()
         {
             var filePath = ViewModel.WidgetSettings.Settings.NotificationSoundFilePath;
+
+            // The reminder may have been stopped by the user, so saving other settings must not start it again
+            if (string.Equals(reminderSoundFile, filePath, StringComparison.InvariantCultureIgnoreCase))
+            {
+                return;
+            }
+
+            reminderSoundFile = filePath;
 
             // Do we have a running notification sound?
             if (currentAudioSession?.Tag == NearNotificationTag)

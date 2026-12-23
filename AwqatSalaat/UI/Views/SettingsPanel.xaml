@@ -90,6 +90,7 @@
             <converters:StringEqualityConverter x:Key="StringEqualityConverter"/>
             <converters:LocalizedStringConverter x:Key="LocalizedStringConverter"/>
             <converters:BoolInverterConverter x:Key="BoolInverterConverter"/>
+            <converters:DecimalConverter x:Key="DecimalConverter"/>
             <converters:BoolToVisibilityInvertedConverter x:Key="BoolToVisibilityInvertedConverter"/>
             <converters:MultiBooleanANDConverter x:Key="MultiBooleanANDConverter"/>
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
@@ -161,7 +162,7 @@
                         </controls:SettingsItem>
                         <controls:SettingsItem Header="{mk:I18n UI.Settings.TimeFormat}" Description="{mk:I18n UI.Settings.TimeFormatDescription}">
                             <ComboBox SelectedValue="{Binding ShortTimePattern}" SelectedValuePath="Tag" Width="150" HorizontalAlignment="Left">
-                                <ComboBoxItem Content="{mk:I18n UI.Settings.Auto_System}"/>
+                                <ComboBoxItem Content="{mk:I18n UI.Settings.Auto_System}" Tag=""/>
                                 <ComboBoxItem Content="{Binding Source={StaticResource SampleDate}, Converter={StaticResource ShortTimeConverter}, ConverterParameter='HH:mm'}" Tag="HH:mm"/>
                                 <ComboBoxItem Content="{Binding Source={StaticResource SampleDate}, Converter={StaticResource ShortTimeConverter}, ConverterParameter='hh:mm tt'}" Tag="hh:mm tt"/>
                                 <ComboBoxItem Content="{Binding Source={StaticResource SampleDate}, Converter={StaticResource ShortTimeConverter}, ConverterParameter='h:mm tt'}" Tag="h:mm tt"/>
@@ -675,9 +676,9 @@
                                         <RowDefinition MinHeight="32"/>
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="{mk:I18n UI.Settings.Latitude}"/>
-                                    <TextBox Text="{Binding Realtime.Latitude}" Grid.Column="1"/>
+                                    <TextBox Text="{Binding Realtime.Latitude, Converter={StaticResource DecimalConverter}}" Grid.Column="1"/>
                                     <TextBlock Text="{mk:I18n UI.Settings.Longitude}" Grid.Row="2"/>
-                                    <TextBox Text="{Binding Realtime.Longitude}" Grid.Column="1" Grid.Row="2"/>
+                                    <TextBox Text="{Binding Realtime.Longitude, Converter={StaticResource DecimalConverter}}" Grid.Column="1" Grid.Row="2"/>
                                     <StackPanel Orientation="Horizontal" Grid.Row="4" HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <Button Content="{mk:I18n UI.Settings.Check}" Command="{Binding Locator.Check}" Width="50"/>
                                         <Button Content="{mk:I18n UI.Settings.AutoDetect}" Width="100" Margin="4,0" Click="DetectLocation_Click"/>

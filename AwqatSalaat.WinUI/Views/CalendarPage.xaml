@@ -61,8 +61,8 @@
             </Grid.ColumnDefinitions>
             <RadioButton Content="{mk:I18n Key=UI.Calendar.Gregorian}" IsChecked="{Binding UseGregorianCalendar, Mode=TwoWay}"/>
             <StackPanel Orientation="Horizontal" Grid.Column="1">
-                <NumberBox x:Name="gregorianYear" Minimum="2000" Maximum="2070" Value="{Binding GregorianYear, Mode=TwoWay}" SpinButtonPlacementMode="Inline" Width="150" Margin="16,0,0,0" IsEnabled="{Binding UseGregorianCalendar}"/>
-                <controls:ComboBoxEx x:Name="gregorianMonth" ItemsSource="{x:Bind ash:GregorianDateHelper.GregorianMonths}" SelectedValuePath="Id" SelectedValue="{Binding GregorianMonth, Mode=TwoWay}" Width="150" Margin="16,0,0,0" IsEnabled="{Binding UseGregorianCalendar}">
+                <controls:NumberBoxEx x:Name="gregorianYear" Minimum="2000" Maximum="2070" Number="{Binding GregorianYear, Mode=TwoWay}" SpinButtonPlacementMode="Inline" Width="150" Margin="16,0,0,0"/>
+                <controls:ComboBoxEx x:Name="gregorianMonth" ItemsSource="{x:Bind ash:GregorianDateHelper.GregorianMonths}" SelectedValuePath="Id" SelectedValue="{Binding GregorianMonth, Mode=TwoWay}" Width="150" Margin="16,0,0,0">
                     <controls:ComboBoxEx.ItemTemplate>
                         <DataTemplate x:DataType="ash:MonthRecord">
                             <StackPanel Orientation="Horizontal">
@@ -75,7 +75,7 @@
             </StackPanel>
             <RadioButton x:Name="hijriRadioButton" Content="{mk:I18n Key=UI.Calendar.Hijri}" IsChecked="{Binding UseHijriCalendar, Mode=TwoWay}" Grid.Row="2"/>
             <StackPanel Orientation="Horizontal" Grid.Row="2" Grid.Column="1">
-                <NumberBox Minimum="1430" Maximum="1470" Value="{Binding HijriYear, Mode=TwoWay}" SpinButtonPlacementMode="Inline" Width="150" Margin="16,0,0,0" IsEnabled="{Binding UseHijriCalendar}"/>
+                <controls:NumberBoxEx Minimum="1430" Maximum="1470" Number="{Binding HijriYear, Mode=TwoWay}" SpinButtonPlacementMode="Inline" Width="150" Margin="16,0,0,0" IsEnabled="{Binding UseHijriCalendar}"/>
                 <controls:ComboBoxEx ItemsSource="{x:Bind ash:HijriDateHelper.HijriMonths}" SelectedValuePath="Id" SelectedValue="{Binding HijriMonth, Mode=TwoWay}" Width="150" Margin="16,0,0,0" IsEnabled="{Binding UseHijriCalendar}">
                     <controls:ComboBoxEx.ItemTemplate>
                         <DataTemplate x:DataType="ash:MonthRecord">

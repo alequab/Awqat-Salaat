@@ -226,7 +226,7 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Button x:Name="PART_Button" Padding="5" ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=(ToolTipService.ToolTip)}">
+                        <Button x:Name="PART_Button" Padding="5" ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=(ToolTipService.ToolTip)}" AutomationProperties.Name="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=(ToolTipService.ToolTip)}">
                             <SymbolIcon Symbol="Play"/>
                         </Button>
                     </Grid>

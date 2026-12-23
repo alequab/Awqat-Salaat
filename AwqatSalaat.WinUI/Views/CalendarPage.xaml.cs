@@ -30,6 +30,7 @@ namespace AwqatSalaat.WinUI.Views
         {
             this.InitializeComponent();
             ViewModel.Result.PropertyChanged += Result_PropertyChanged;
+            ViewModel.PropertyChanged += ViewModel_PropertyChanged;
             listBox.Loaded += ListBox_Loaded;
             Loaded += CalendarPage_Loaded;
             Unloaded += CalendarPage_Unloaded;
@@ -93,8 +94,24 @@ namespace AwqatSalaat.WinUI.Views
             }
 
             hijriRadioButton.IsEnabled = !isCSV;
-            gregorianYear.IsEnabled = !isCSV;
-            gregorianMonth.IsEnabled = !isCSV || !isMonthly;
+            UpdateGregorianBoxes();
+        }
+
+        private void ViewModel_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(CalendarViewModel.UseGregorianCalendar))
+            {
+                UpdateGregorianBoxes();
+            }
+        }
+
+        private void UpdateGregorianBoxes()
+        {
+            bool isCSV = Properties.Settings.Default.Service == Data.PrayerTimesService.CSV;
+            bool isMonthly = Properties.Settings.Default.CSV_Range == Configurations.CsvImportRange.Month;
+
+            gregorianYear.IsEnabled = ViewModel.UseGregorianCalendar && !isCSV;
+            gregorianMonth.IsEnabled = ViewModel.UseGregorianCalendar && (!isCSV || !isMonthly);
         }
 
         private void ListBox_Loaded(object sender, RoutedEventArgs e)
@@ -163,7 +180,9 @@ namespace AwqatSalaat.WinUI.Views
             Log.Information("Clicked on Calendar Export");
             var vm = new CalendarExportViewModel { CalendarResult = ViewModel.Result };
             var window = new CalendarExportWindow(vm);
-            window.AppWindow.ResizeClient(new Windows.Graphics.SizeInt32(385, 675));
+            // ResizeClient takes physical pixels
+            var scale = XamlRoot.RasterizationScale;
+            window.AppWindow.ResizeClient(new Windows.Graphics.SizeInt32((int)(385 * scale), (int)(675 * scale)));
             window.Activate();
         }
     }

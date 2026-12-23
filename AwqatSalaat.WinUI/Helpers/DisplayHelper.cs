@@ -157,113 +157,137 @@ namespace AwqatSalaat.WinUI.Helpers
             {
                 Log.Information("Display Settings Changed");
                 var current = GetDisplayss();
-                DisplayChangedEventArgs args = null;
+                var changes = new List<DisplayChangedEventArgs>();
 
-                // A display has been connected
-                if (current.Count > data.Count)
+                // One event can come with several changes, e.g. unplugging the primary display makes another one primary
+                while (changes.Count < 20 && ApplyNextChange(current) is DisplayChangedEventArgs change)
                 {
-                    DisplayEntity added = null;
-
-                    foreach (var monKV in current)
-                    {
-                        if (!data.ContainsKey(monKV.Key))
-                        {
-                            data.Add(monKV.Key, monKV.Value);
-                            added = monKV.Value;
-                        }
-                    }
-
-                    Log.Information($"Display Added: {added.Summary}");
-                    args = new DisplayChangedEventArgs(DisplayChangedReason.Connected, added);
-                }
-                // A display has been disconnected
-                else if (current.Count < data.Count)
-                {
-                    DisplayEntity removed = null;
-
-                    foreach (var monKey in data.Keys)
-                    {
-                        if (!current.ContainsKey(monKey))
-                        {
-                            data.Remove(monKey, out removed);
-                        }
-                    }
-
-                    Log.Information($"Display Removed: {removed.Summary}");
-                    args = new DisplayChangedEventArgs(DisplayChangedReason.Disconnected, removed);
-                }
-                // Some display settings were changed
-                else
-                {
-                    var oldPrimaries = data.Values.Where(d => d.IsPrimary).ToArray();
-                    var currentPrimaries = current.Values.Where(d => d.IsPrimary).ToArray();
-
-                    // Primary display duplicated
-                    if (currentPrimaries.Length > oldPrimaries.Length)
-                    {
-                        var newPrimary = currentPrimaries
-                            .ExceptBy(oldPrimaries.Select(d => d.Display.DevicePath), d => d.Display.DevicePath)
-                            .First();
-                        data[newPrimary.Display.DevicePath] = newPrimary;
-                        Log.Information($"Primary display is duplicated: {string.Join('\n', currentPrimaries.Select(d => d.Display.DevicePath))}");
-                        args = new DisplayChangedEventArgs(DisplayChangedReason.PrimaryDuplicated, newPrimary);
-                    }
-                    // Primary display deduplicated
-                    else if (currentPrimaries.Length < oldPrimaries.Length)
-                    {
-                        var deduplicated = oldPrimaries
-                            .ExceptBy(currentPrimaries.Select(d => d.Display.DevicePath), d => d.Display.DevicePath)
-                            .First();
-                        deduplicated = current[deduplicated.Display.DevicePath];
-                        data[deduplicated.Display.DevicePath] = deduplicated;
-                        Log.Information($"Primary display is deduplicated: {string.Join('\n', currentPrimaries.Select(d => d.Display.DevicePath))}");
-                        args = new DisplayChangedEventArgs(DisplayChangedReason.PrimaryDeduplicated, deduplicated);
-                    }
-                    // Another display became primary
-                    else if (!oldPrimaries[0].Display.DevicePath.Equals(currentPrimaries[0].Display.DevicePath))
-                    {
-                        var oldPrimary = oldPrimaries[0];
-                        var newPrimary = currentPrimaries[0];
-
-                        data[oldPrimary.Display.DevicePath] = current[oldPrimary.Display.DevicePath];
-                        data[newPrimary.Display.DevicePath] = current[newPrimary.Display.DevicePath];
-                        Log.Information($"New primary display: {newPrimary.Summary}");
-                        args = new DisplayChangedEventArgs(DisplayChangedReason.PrimaryDisplay, newPrimary);
-                    }
-                    else
-                    {
-                        foreach (var monKey in data.Keys)
-                        {
-                            var old = data[monKey];
-                            var curr = current[monKey];
-
-                            // Resolution changed for a display
-                            if (old.CachedSettings.Resolution != curr.CachedSettings.Resolution)
-                            {
-                                data[monKey] = curr;
-                                Log.Information($"Display {old.Name} changed resolution: {curr.CachedSettings.Resolution}");
-                                args = new DisplayChangedEventArgs(DisplayChangedReason.Resolution, curr);
-                                break;
-                            }
-                            // DPI changed for a display
-                            else if (old.Dpi != curr.Dpi)
-                            {
-                                data[monKey] = curr;
-                                Log.Information($"Display {old.Name} changed DPI: {curr.Dpi}");
-                                args = new DisplayChangedEventArgs(DisplayChangedReason.Dpi, curr);
-                                break;
-                            }
-                        }
-                    }
+                    changes.Add(change);
                 }
 
-                args ??= new DisplayChangedEventArgs(DisplayChangedReason.Unknown, null);
-                OnDisplayChanged(args);
+                // The remaining details, such as the position, have to be up to date before the widgets look for their displays
+                foreach (var monKV in current)
+                {
+                    data[monKV.Key] = monKV.Value;
+                }
+
+                if (changes.Count == 0)
+                {
+                    changes.Add(new DisplayChangedEventArgs(DisplayChangedReason.Unknown, null));
+                }
+
+                changes.ForEach(OnDisplayChanged);
             }
             catch (Exception ex)
             {
                 Log.Error(ex, $"Error occured while handling DisplaySettingsChanged event: {ex.Message}");
             }
+        }
+
+        // Updates the first difference found in the known displays. Returns null when there is none.
+        private static DisplayChangedEventArgs ApplyNextChange(Dictionary<string, DisplayEntity> current)
+        {
+            DisplayChangedEventArgs args = null;
+
+            // A display has been connected
+            if (current.Keys.Any(k => !data.ContainsKey(k)))
+            {
+                DisplayEntity added = null;
+
+                foreach (var monKV in current)
+                {
+                    if (!data.ContainsKey(monKV.Key))
+                    {
+                        data.Add(monKV.Key, monKV.Value);
+                        added = monKV.Value;
+                    }
+                }
+
+                Log.Information($"Display Added: {added.Summary}");
+                args = new DisplayChangedEventArgs(DisplayChangedReason.Connected, added);
+            }
+            // A display has been disconnected
+            else if (data.Keys.Any(k => !current.ContainsKey(k)))
+            {
+                DisplayEntity removed = null;
+
+                foreach (var monKey in data.Keys)
+                {
+                    if (!current.ContainsKey(monKey))
+                    {
+                        data.Remove(monKey, out removed);
+                    }
+                }
+
+                Log.Information($"Display Removed: {removed.Summary}");
+                args = new DisplayChangedEventArgs(DisplayChangedReason.Disconnected, removed);
+            }
+            // Some display settings were changed
+            else
+            {
+                var oldPrimaries = data.Values.Where(d => d.IsPrimary).ToArray();
+                var currentPrimaries = current.Values.Where(d => d.IsPrimary).ToArray();
+
+                // Primary display duplicated
+                if (currentPrimaries.Length > oldPrimaries.Length)
+                {
+                    var newPrimary = currentPrimaries
+                        .ExceptBy(oldPrimaries.Select(d => d.Display.DevicePath), d => d.Display.DevicePath)
+                        .First();
+                    data[newPrimary.Display.DevicePath] = newPrimary;
+                    Log.Information($"Primary display is duplicated: {string.Join('\n', currentPrimaries.Select(d => d.Display.DevicePath))}");
+                    args = new DisplayChangedEventArgs(DisplayChangedReason.PrimaryDuplicated, newPrimary);
+                }
+                // Primary display deduplicated
+                else if (currentPrimaries.Length < oldPrimaries.Length)
+                {
+                    var deduplicated = oldPrimaries
+                        .ExceptBy(currentPrimaries.Select(d => d.Display.DevicePath), d => d.Display.DevicePath)
+                        .First();
+                    deduplicated = current[deduplicated.Display.DevicePath];
+                    data[deduplicated.Display.DevicePath] = deduplicated;
+                    Log.Information($"Primary display is deduplicated: {string.Join('\n', currentPrimaries.Select(d => d.Display.DevicePath))}");
+                    args = new DisplayChangedEventArgs(DisplayChangedReason.PrimaryDeduplicated, deduplicated);
+                }
+                // Another display became primary
+                else if (!oldPrimaries[0].Display.DevicePath.Equals(currentPrimaries[0].Display.DevicePath))
+                {
+                    var oldPrimary = oldPrimaries[0];
+                    var newPrimary = currentPrimaries[0];
+
+                    data[oldPrimary.Display.DevicePath] = current[oldPrimary.Display.DevicePath];
+                    data[newPrimary.Display.DevicePath] = current[newPrimary.Display.DevicePath];
+                    Log.Information($"New primary display: {newPrimary.Summary}");
+                    args = new DisplayChangedEventArgs(DisplayChangedReason.PrimaryDisplay, newPrimary);
+                }
+                else
+                {
+                    foreach (var monKey in data.Keys)
+                    {
+                        var old = data[monKey];
+                        var curr = current[monKey];
+
+                        // Resolution changed for a display
+                        if (old.CachedSettings.Resolution != curr.CachedSettings.Resolution)
+                        {
+                            data[monKey] = curr;
+                            Log.Information($"Display {old.Name} changed resolution: {curr.CachedSettings.Resolution}");
+                            args = new DisplayChangedEventArgs(DisplayChangedReason.Resolution, curr);
+                            break;
+                        }
+                        // DPI changed for a display
+                        else if (old.Dpi != curr.Dpi)
+                        {
+                            data[monKey] = curr;
+                            Log.Information($"Display {old.Name} changed DPI: {curr.Dpi}");
+                            args = new DisplayChangedEventArgs(DisplayChangedReason.Dpi, curr);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return args;
         }
 
         private static void OnDisplayChanged(DisplayChangedEventArgs args)

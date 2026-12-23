@@ -302,6 +302,8 @@ namespace AwqatSalaat.WinUI.Views
 
         private void ViewModel_NearNotificationStarted()
         {
+            reminderSoundFile = ViewModel.WidgetSettings.Settings.NotificationSoundFilePath;
+
             DispatcherQueue.TryEnqueue(() =>
             {
                 bool repeat = ViewModel.WidgetSettings.Settings.RepeatNotificationSound;
@@ -326,8 +328,17 @@ namespace AwqatSalaat.WinUI.Views
 
         private void ViewModel_NearNotificationStopped()
         {
-            DispatcherQueue.TryEnqueue(() => currentAudioSession?.End());
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                // The adhan may have started already
+                if (currentAudioSession?.Tag == NearNotificationTag)
+                {
+                    currentAudioSession.End();
+                }
+            });
         }
+
+        private string reminderSoundFile;
 
         private void PlaySound(AudioPlayerSession session)
         {
@@ -439,6 +450,14 @@ namespace AwqatSalaat.WinUI.Views
             }
 
             var filePath = ViewModel.WidgetSettings.Settings.NotificationSoundFilePath;
+
+            // The reminder may have been stopped by the user, so saving other settings must not start it again
+            if (string.Equals(reminderSoundFile, filePath, StringComparison.InvariantCultureIgnoreCase))
+            {
+                return;
+            }
+
+            reminderSoundFile = filePath;
 
             // Do we have a running notification sound?
             if (currentAudioSession?.Tag == NearNotificationTag)

@@ -127,8 +127,8 @@
             </NavigationView.PaneHeader>
             <NavigationView.PaneFooter>
                 <StackPanel Orientation="Horizontal" x:DefaultBindMode="OneWay">
-                    <AppBarButton Icon="Cancel" Width="32" Margin="0" Command="{x:Bind ViewModel.Cancel}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Cancel}"/>
-                    <AppBarButton Icon="Accept" Width="32" Margin="0" Command="{x:Bind ViewModel.Save}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Confirm}"/>
+                    <AppBarButton Icon="Cancel" Width="32" Margin="0" Command="{x:Bind ViewModel.Cancel}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Cancel}" AutomationProperties.Name="{mk:I18n Key=UI.Settings.Cancel}"/>
+                    <AppBarButton Icon="Accept" Width="32" Margin="0" Command="{x:Bind ViewModel.Save}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Confirm}" AutomationProperties.Name="{mk:I18n Key=UI.Settings.Confirm}"/>
                 </StackPanel>
             </NavigationView.PaneFooter>
             <NavigationView.MenuItems>
@@ -159,8 +159,8 @@
                                 <ToggleSwitch IsOn="{x:Bind ViewModel.Realtime.AutoAlignment}" OnContent="{mk:I18n Key=UI.Controls.Toggle.On}" OffContent="{mk:I18n Key=UI.Controls.Toggle.Off}"/>
                             </ctrl:SettingsItem>
                             <ctrl:SettingsItem Header="{mk:I18n Key=UI.Settings.ReminderOffset}" Description="{mk:I18n Key=UI.Settings.ReminderOffsetDescription}">
-                                <NumberBox SpinButtonPlacementMode="Inline"
-                                           Value="{x:Bind ViewModel.Realtime.NotificationDistance}"
+                                <ctrl:NumberBoxEx SpinButtonPlacementMode="Inline"
+                                           Number="{x:Bind ViewModel.Realtime.NotificationDistance}"
                                            Minimum="0"
                                            Maximum="720"
                                            HorizontalAlignment="Left"/>
@@ -172,8 +172,8 @@
                                 <ToggleSwitch IsOn="{x:Bind ViewModel.Realtime.EnablePrayerTimeToast}" OnContent="{mk:I18n Key=UI.Controls.Toggle.On}" OffContent="{mk:I18n Key=UI.Controls.Toggle.Off}"/>
                             </ctrl:SettingsItem>
                             <ctrl:SettingsItem Header="{mk:I18n Key=UI.Settings.ElapsedPeriod}" Description="{mk:I18n Key=UI.Settings.ElapsedPeriodDescription}">
-                                <NumberBox SpinButtonPlacementMode="Inline"
-                                           Value="{x:Bind ViewModel.Realtime.NotificationDistanceElapsed}"
+                                <ctrl:NumberBoxEx SpinButtonPlacementMode="Inline"
+                                           Number="{x:Bind ViewModel.Realtime.NotificationDistanceElapsed}"
                                            Minimum="0"
                                            Maximum="30"
                                            HorizontalAlignment="Left"/>
@@ -201,8 +201,8 @@
                                     </ComboBox>
                                     <StackPanel Orientation="Horizontal" Visibility="{x:Bind hijriAdjustBox.IsEnabled, Mode=OneWay}" Margin="16,0,0,0">
                                         <TextBlock Text="{mk:I18n Key=UI.Settings.HijriCalendarAdjustment}" VerticalAlignment="Center"/>
-                                        <NumberBox x:Name="hijriAdjustBox"
-                                                   Value="{x:Bind ViewModel.Realtime.HijriAdjustment}"
+                                        <ctrl:NumberBoxEx x:Name="hijriAdjustBox"
+                                                   Number="{x:Bind ViewModel.Realtime.HijriAdjustment}"
                                                    SpinButtonPlacementMode="Inline"
                                                    Minimum="-2"
                                                    Maximum="2"
@@ -319,18 +319,18 @@
                                         </Expander.Header>
                                         <StackPanel>
                                             <ctrl:SettingsItem Header="{mk:I18n Key=UI.Settings.TimeAdjustment}" Description="{mk:I18n Key=UI.Settings.TimeAdjustmentDescription}" Margin="0">
-                                                <NumberBox Minimum="-60" Maximum="60" Value="{x:Bind Adjustment}" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left"/>
+                                                <ctrl:NumberBoxEx Minimum="-60" Maximum="60" Number="{x:Bind Adjustment}" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left"/>
                                             </ctrl:SettingsItem>
                                             <ctrl:SettingsItem Header="{mk:I18n Key=UI.Settings.ReminderOffset}" Description="{mk:I18n Key=UI.Settings.ReminderOffsetDescription}" Visibility="{x:Bind IsPrincipal, Mode=OneWay}">
                                                 <StackPanel>
                                                     <ToggleSwitch IsOn="{x:Bind GlobalReminderOffset}" OnContent="{mk:I18n Key=UI.Settings.UseGlobal}" OffContent="{mk:I18n Key=UI.Settings.UseGlobal}"/>
-                                                    <NumberBox Value="{x:Bind ReminderOffset}" Minimum="0" Maximum="720" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{x:Bind GlobalReminderOffset, Converter={StaticResource BooleanInvertedConverter}, Mode=OneWay}"/>
+                                                    <ctrl:NumberBoxEx Number="{x:Bind ReminderOffset}" Minimum="0" Maximum="720" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{x:Bind GlobalReminderOffset, Converter={StaticResource BooleanInvertedConverter}, Mode=OneWay}"/>
                                                 </StackPanel>
                                             </ctrl:SettingsItem>
                                             <ctrl:SettingsItem Header="{mk:I18n Key=UI.Settings.ElapsedPeriod}" Description="{mk:I18n Key=UI.Settings.ElapsedPeriodDescription}" Visibility="{x:Bind IsPrincipal, Mode=OneWay}">
                                                 <StackPanel>
                                                     <ToggleSwitch IsOn="{x:Bind GlobalElapsedTime, Mode=TwoWay}" OnContent="{mk:I18n Key=UI.Settings.UseGlobal}" OffContent="{mk:I18n Key=UI.Settings.UseGlobal}"/>
-                                                    <NumberBox Value="{x:Bind ElapsedTime}" Minimum="0" Maximum="30" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{x:Bind GlobalElapsedTime, Converter={StaticResource BooleanInvertedConverter}, Mode=OneWay}"/>
+                                                    <ctrl:NumberBoxEx Number="{x:Bind ElapsedTime}" Minimum="0" Maximum="30" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{x:Bind GlobalElapsedTime, Converter={StaticResource BooleanInvertedConverter}, Mode=OneWay}"/>
                                                 </StackPanel>
                                             </ctrl:SettingsItem>
                                             <ctrl:SettingsItem Header="{mk:I18n Key=UI.Settings.AdhanSound}" Description="{mk:I18n Key=UI.Settings.AdhanSoundDescription}" Visibility="{x:Bind CanChangeAdhan, Mode=OneWay}">
@@ -687,8 +687,8 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <CommandBar OverflowButtonVisibility="Collapsed" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                <AppBarButton Icon="Cancel" Width="32" IsCompact="True" Margin="0" Command="{x:Bind ViewModel.Locator.CancelCheck}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Cancel}" Visibility="{x:Bind ViewModel.Locator.PendingCheck}"/>
-                                                <AppBarButton Icon="Accept" Width="32" IsCompact="True" Margin="0" Command="{x:Bind ViewModel.Locator.ConfirmCheck}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Confirm}" Visibility="{x:Bind ViewModel.Locator.HasCheckResult}"/>
+                                                <AppBarButton Icon="Cancel" Width="32" IsCompact="True" Margin="0" Command="{x:Bind ViewModel.Locator.CancelCheck}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Cancel}" AutomationProperties.Name="{mk:I18n Key=UI.Settings.Cancel}" Visibility="{x:Bind ViewModel.Locator.PendingCheck}"/>
+                                                <AppBarButton Icon="Accept" Width="32" IsCompact="True" Margin="0" Command="{x:Bind ViewModel.Locator.ConfirmCheck}" ToolTipService.ToolTip="{mk:I18n Key=UI.Settings.Confirm}" AutomationProperties.Name="{mk:I18n Key=UI.Settings.Confirm}" Visibility="{x:Bind ViewModel.Locator.HasCheckResult}"/>
                                             </CommandBar>
                                             <Grid>
                                                 <TextBlock Text="{Binding Locator.PendingPlace.DisplayName}" VerticalAlignment="Center" MaxWidth="400" TextWrapping="Wrap" FlowDirection="LeftToRight"/>

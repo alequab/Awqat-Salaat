@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace AwqatSalaat.Services.CSV
@@ -56,7 +57,7 @@ namespace AwqatSalaat.Services.CSV
                                     }
                                     else
                                     {
-                                        date = DateTime.Parse(record.Date);
+                                        date = ParseDate(record.Date, req.Date.Year);
                                     }
                                 }
                                 catch
@@ -134,6 +135,28 @@ namespace AwqatSalaat.Services.CSV
 
             Data.PrayerTimes.MoveIshaAfterMidnight(dayTimes);
             return new Data.PrayerTimes(dayTimes);
+        }
+
+        // The date is written in the format of the PC. Some PCs don't use the Gregorian calendar (e.g. Hijri in Saudi Arabia),
+        // and the file may follow either of them, so the Gregorian calendar is tried when the PC's one gives another year.
+        private static DateTime ParseDate(string text, int expectedYear)
+        {
+            var culture = CultureInfo.CurrentCulture;
+
+            if (culture.DateTimeFormat.Calendar is GregorianCalendar)
+            {
+                return DateTime.Parse(text, culture);
+            }
+
+            if (DateTime.TryParse(text, culture, DateTimeStyles.None, out var date) && Math.Abs(date.Year - expectedYear) <= 1)
+            {
+                return date;
+            }
+
+            culture = (CultureInfo)culture.Clone();
+            culture.DateTimeFormat.Calendar = culture.OptionalCalendars.OfType<GregorianCalendar>().First();
+
+            return DateTime.Parse(text, culture);
         }
 
         private static DateTime ParseTimeToLocal(string time, DateTime baseDate)

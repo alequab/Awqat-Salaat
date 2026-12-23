@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -89,6 +90,36 @@ namespace AwqatSalaat.Settings.Tests
 
             Assert.Equal(28, data.Times.Count);
             Assert.True(data.Times.ContainsKey(new DateTime(2027, 2, 1)), "no data for 1 February 2027");
+        }
+
+        [Theory]
+        [InlineData("ar-SA", "2026-01-05")]
+        [InlineData("ar-SA", "05/01/2026")]
+        [InlineData("ar-SA", "1447-07-16")] // the same day in the PC's calendar (Umm Al-Qura)
+        [InlineData("ar-SA", "16/07/1447")]
+        [InlineData("fa-IR", "2026-01-05")]
+        [InlineData("th-TH", "2026-01-05")]
+        [InlineData("th-TH", "2569-01-05")]
+        [InlineData("ar-DZ", "05/01/2026")]
+        [InlineData("en-US", "01/05/2026")]
+        public void Csv_DateColumn_IsReadWithTheCalendarOfThePcOrTheGregorianOne(string pcCulture, string text)
+        {
+            var culture = CultureInfo.CurrentCulture;
+
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo(pcCulture);
+                var request = Request(WriteCsv(text + ",,05:30,07:00,12:00,14:30,17:00,18:30"), new DateTime(2026, 1, 5), hasDateColumn: true);
+                request.ColumnsMap["Date"] = 0;
+
+                var data = new CsvClient().GetDataAsync(request).GetAwaiter().GetResult();
+
+                Assert.Equal(new DateTime(2026, 1, 5), Assert.Single(data.Times).Key);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = culture;
+            }
         }
 
         [Fact]

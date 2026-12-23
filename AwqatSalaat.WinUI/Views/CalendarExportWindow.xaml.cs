@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Threading.Tasks;
 using Windows.Graphics;
 using Windows.Graphics.Imaging;
 using Windows.Graphics.Printing;
@@ -75,6 +76,20 @@ namespace AwqatSalaat.WinUI.Views
         {
             Log.Information("Clicked on Export as PNG");
 
+            try
+            {
+                await ExportAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Export failed: {ex.Message}");
+                string caption = $"{LocaleManager.Default.Get("UI.Calendar.Export")} - {LocaleManager.Default.Get("Data.AppName")}";
+                MessageBox.Error(ex.Message, caption);
+            }
+        }
+
+        private async Task ExportAsync()
+        {
             // Render to an image at the current system scale and retrieve pixel contents
             RenderTargetBitmap renderTargetBitmap = new RenderTargetBitmap();
             viewbox.Height = ExportHeight;

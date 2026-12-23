@@ -1,4 +1,5 @@
-﻿using Microsoft.UI.Xaml.Data;
+﻿using AwqatSalaat.Helpers;
+using Microsoft.UI.Xaml.Data;
 using System;
 
 namespace AwqatSalaat.WinUI.Converters
@@ -20,14 +21,7 @@ namespace AwqatSalaat.WinUI.Converters
         {
             if (value is string numberString && targetType == typeof(decimal))
             {
-                try
-                {
-                    return System.Convert.ToDecimal(numberString, System.Globalization.CultureInfo.InvariantCulture);
-                }
-                catch (FormatException fex)
-                {
-                    return decimal.Zero;
-                }
+                return DecimalParser.TryParse(numberString, out var number) ? number : decimal.Zero;
             }
 
             return null;

@@ -371,6 +371,11 @@ namespace AwqatSalaat.WinUI
 
                 Log.Debug($"Final OffsetX: {offsetX} (previous={currentOffsetX})");
             }
+            else
+            {
+                // The position may have been set on a wider display
+                offsetX = Math.Clamp(offsetX, 0, Math.Max(0, taskbarRect.right - WidgetHostWidth));
+            }
 
             User32.GetWindowRect(hwndReBar, out RECT barRect);
             // taskbarRect is in local coords (relative to the display) while barRect is in screen coords
@@ -430,13 +435,14 @@ namespace AwqatSalaat.WinUI
                 var clockElement = await taskbarWatcher.GetAutomationElementByClassNameAsync(SecondaryClockClassName);
                 var displayPosX = Display.CachedSettings.Position.X;
 
+                // Without a clock (it can be hidden), the widget can go up to the edge of the taskbar
                 if (IsRtlUI)
                 {
-                    trayNotifyRect.right = clockElement.CurrentBoundingRectangle.right - displayPosX;
+                    trayNotifyRect.right = clockElement is null ? 0 : clockElement.CurrentBoundingRectangle.right - displayPosX;
                 }
                 else
                 {
-                    trayNotifyRect.left = clockElement.CurrentBoundingRectangle.left - displayPosX;
+                    trayNotifyRect.left = clockElement is null ? GetTaskbarRect().right : clockElement.CurrentBoundingRectangle.left - displayPosX;
                 }
             }
             

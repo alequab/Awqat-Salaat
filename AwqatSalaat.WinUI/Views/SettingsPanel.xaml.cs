@@ -198,6 +198,12 @@ namespace AwqatSalaat.WinUI.Views
 
                     var geoposition = await geolocator.GetGeopositionAsync();
 
+                    if (!ViewModel.IsOpen)
+                    {
+                        Log.Information("Auto-geolocation: settings were closed meanwhile");
+                        return;
+                    }
+
                     ViewModel.Realtime.Latitude = (decimal)geoposition.Coordinate.Point.Position.Latitude;
                     ViewModel.Realtime.Longitude = (decimal)geoposition.Coordinate.Point.Position.Longitude;
 
@@ -431,6 +437,11 @@ namespace AwqatSalaat.WinUI.Views
                     return file.Path;
                 }
             }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Browsing for a sound file failed: {ex.Message}");
+                MessageBox.Error(ex.Message);
+            }
             finally
             {
                 keepFlyoutOpen = false;
@@ -462,6 +473,11 @@ namespace AwqatSalaat.WinUI.Views
                 {
                     ViewModel.Realtime.CSV_FilePath = file.Path;
                 }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"Browsing for a CSV file failed: {ex.Message}");
+                MessageBox.Error(ex.Message);
             }
             finally
             {

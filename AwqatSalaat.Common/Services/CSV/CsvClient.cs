@@ -172,7 +172,8 @@ namespace AwqatSalaat.Services.CSV
         {
             var dt = baseDate + DateTime.Parse(time, CultureInfo.InvariantCulture).TimeOfDay;
 
-            return TimeZoneInfo.ConvertTime(dt, TimeZoneInfo.Local);
+            // A file without years can have a time in the hour that daylight saving skips this year. It moves one hour forward
+            return new DateTimeOffset(dt, TimeZoneInfo.Local.GetUtcOffset(dt)).LocalDateTime;
         }
 
         // A year file is used for the requested year, so it keeps working after 31 December

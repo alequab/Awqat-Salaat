@@ -37,6 +37,7 @@ namespace AwqatSalaat.Services.CSV
                         if (req.HasDateColumn)
                         {
                             int counter = 0;
+                            var dateCulture = GetDateCulture();
 
                             while (csv.Read())
                             {
@@ -57,7 +58,7 @@ namespace AwqatSalaat.Services.CSV
                                     }
                                     else
                                     {
-                                        date = ParseDate(record.Date);
+                                        date = DateTime.Parse(record.Date, dateCulture);
                                     }
                                 }
                                 catch
@@ -137,24 +138,26 @@ namespace AwqatSalaat.Services.CSV
             return new Data.PrayerTimes(dayTimes);
         }
 
-        // The date is written in the format of the PC, but always with the Gregorian calendar,
+        // The dates are written in the format of the PC, but always with the Gregorian calendar,
         // even on PCs that use another one (e.g. Hijri in Saudi Arabia)
-        private static DateTime ParseDate(string text)
+        private static CultureInfo GetDateCulture()
         {
-            var culture = CultureInfo.CurrentCulture;
+            var pc = CultureInfo.CurrentCulture;
 
-            if (culture.DateTimeFormat.Calendar is GregorianCalendar)
+            if (pc.DateTimeFormat.Calendar is GregorianCalendar)
             {
-                return DateTime.Parse(text, culture);
+                return pc;
             }
 
-            // Another calendar brings its own format (month first for ar-SA in .NET Framework), so keep the one of the PC
-            var format = culture.DateTimeFormat.ShortDatePattern;
-            culture = (CultureInfo)culture.Clone();
-            culture.DateTimeFormat.Calendar = culture.OptionalCalendars.OfType<GregorianCalendar>().First();
-            culture.DateTimeFormat.ShortDatePattern = format;
+            // In .NET Framework, ar-SA has several Gregorian calendars, and the first one is in English
+            var calendars = pc.OptionalCalendars.OfType<GregorianCalendar>().ToList();
+            var culture = (CultureInfo)pc.Clone();
+            culture.DateTimeFormat.Calendar = calendars.Find(c => c.CalendarType == GregorianCalendarTypes.Localized) ?? calendars[0];
+            // Another calendar brings its own formats, so keep the ones of the PC
+            culture.DateTimeFormat.ShortDatePattern = pc.DateTimeFormat.ShortDatePattern;
+            culture.DateTimeFormat.MonthDayPattern = pc.DateTimeFormat.MonthDayPattern;
 
-            return DateTime.Parse(text, culture);
+            return culture;
         }
 
         private static DateTime ParseTimeToLocal(string time, DateTime baseDate)

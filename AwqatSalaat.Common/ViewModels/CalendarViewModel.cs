@@ -65,6 +65,19 @@ namespace AwqatSalaat.ViewModels
                 DateTime dateTime;
                 Calendar calendar = GetHijriCalendar();
 
+                if (Settings.Service == PrayerTimesService.CSV)
+                {
+                    // The user can't change these for a CSV file, so they may still have the values that were chosen for another service
+                    UseGregorianCalendar = true;
+                    UseHijriCalendar = false;
+                    GregorianYear = TimeStamp.Date.Year;
+
+                    if (Settings.CSV_Range == Configurations.CsvImportRange.Month)
+                    {
+                        GregorianMonth = TimeStamp.Date.Month;
+                    }
+                }
+
                 if (useGregorianCalendar)
                 {
                     dateTime = new DateTime(gregorianYear, gregorianMonth, 1);

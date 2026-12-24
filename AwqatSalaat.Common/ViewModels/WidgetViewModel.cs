@@ -179,7 +179,7 @@ namespace AwqatSalaat.ViewModels
             }
         }
 
-        private void TimeEnteredNotificationDone(object sender, EventArgs e)
+        private async void TimeEnteredNotificationDone(object sender, EventArgs e)
         {
             PrayerTimeViewModel prayerTime = (PrayerTimeViewModel)sender;
             Log.Information($"Time entered and elapsed time done: {prayerTime.Key}");
@@ -192,6 +192,10 @@ namespace AwqatSalaat.ViewModels
 
             if (prayerTime.Key == nameof(PrayerTimes.Isha) || timeJumped)
             {
+                // False when waking up from sleep long after Isha
+                bool isEndOfIsha = prayerTime.Key == nameof(PrayerTimes.Isha) && prayerTime.Elapsed.TotalMinutes <= prayerTime.DistanceElapsed + 1;
+                var ishaTime = prayerTime.Time;
+
                 finishedDate = displayedDate;
                 DisplayedDate = nextDate;
 
@@ -205,7 +209,16 @@ namespace AwqatSalaat.ViewModels
 
                 if (!Update())
                 {
-                    RefreshData();
+                    await RefreshData();
+                }
+
+                // At high latitudes the next Fajr can be in the same minute as Isha. It was already due when its day was loaded,
+                // so it doesn't raise its own event
+                var fajr = Items.Single(i => i.Key == nameof(PrayerTimes.Fajr));
+
+                if (isEndOfIsha && fajr.IsEntered && fajr.Time >= ishaTime)
+                {
+                    PrayerTimeEntered?.Invoke(fajr);
                 }
             }
             else

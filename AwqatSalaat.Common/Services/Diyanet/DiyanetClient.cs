@@ -67,7 +67,7 @@ namespace AwqatSalaat.Services.Diyanet
                 // The day's UTC offset at the location (it follows the location's daylight saving time)
                 var offset = DateTimeOffset.Parse(day.DateIso8601, CultureInfo.InvariantCulture).Offset;
 
-                dict[date] = new PrayerTimes(new Dictionary<string, DateTime>
+                var dayTimes = new Dictionary<string, DateTime>
                 {
                     [nameof(PrayerTimes.Fajr)] = ToLocal(date, day.Fajr, offset, localTimeZone),
                     [nameof(PrayerTimes.Shuruq)] = ToLocal(date, day.Shuruq, offset, localTimeZone),
@@ -75,7 +75,10 @@ namespace AwqatSalaat.Services.Diyanet
                     [nameof(PrayerTimes.Asr)] = ToLocal(date, day.Asr, offset, localTimeZone),
                     [nameof(PrayerTimes.Maghrib)] = ToLocal(date, day.Maghrib, offset, localTimeZone),
                     [nameof(PrayerTimes.Isha)] = ToLocal(date, day.Isha, offset, localTimeZone),
-                });
+                };
+
+                PrayerTimes.MoveIshaAfterMidnight(dayTimes);
+                dict[date] = new PrayerTimes(dayTimes);
             }
 
             return dict;

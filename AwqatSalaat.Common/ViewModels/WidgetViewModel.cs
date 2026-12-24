@@ -6,6 +6,7 @@ using AwqatSalaat.Services.AlAdhan;
 using AwqatSalaat.Services.SalahHour;
 using AwqatSalaat.Services.Local;
 using AwqatSalaat.Services.QCH;
+using AwqatSalaat.Services.Diyanet;
 using AwqatSalaat.Services.WaktuSolat;
 using AwqatSalaat.Services.CSV;
 using Newtonsoft.Json;
@@ -187,6 +188,13 @@ namespace AwqatSalaat.ViewModels
             if (prayerTime.Key == nameof(PrayerTimes.Isha) || timeJumped)
             {
                 DisplayedDate = nextDate;
+
+                // After a long sleep, today's Isha may have passed too (e.g. waking up the next evening),
+                // otherwise all the times are shown as entered and nothing is displayed until a refresh (#55)
+                if (timeJumped && latestData != null)
+                {
+                    SwitchToNextDay(latestData);
+                }
 
                 if (!Update())
                 {
@@ -500,7 +508,8 @@ namespace AwqatSalaat.ViewModels
 
             if (WidgetSettings.Settings.Service == PrayerTimesService.SalahHour
                 || WidgetSettings.Settings.Service == PrayerTimesService.QCH
-                || WidgetSettings.Settings.Service == PrayerTimesService.WaktuSolat)
+                || WidgetSettings.Settings.Service == PrayerTimesService.WaktuSolat
+                || WidgetSettings.Settings.Service == PrayerTimesService.Diyanet)
             {
                 country = responseLocation?.Country;
                 city = responseLocation?.City;
@@ -538,6 +547,9 @@ namespace AwqatSalaat.ViewModels
                     break;
                 case PrayerTimesService.WaktuSolat:
                     serviceClient = new WaktuSolatClient();
+                    break;
+                case PrayerTimesService.Diyanet:
+                    serviceClient = new DiyanetClient();
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -582,6 +594,14 @@ namespace AwqatSalaat.ViewModels
                 case PrayerTimesService.WaktuSolat:
                     request = new WaktuSolatRequest();
                     break;
+                case PrayerTimesService.Diyanet:
+                    request = new DiyanetRequest
+                    {
+                        DistrictId = settings.DiyanetDistrict,
+                        CountryName = settings.DiyanetCountryName,
+                        DistrictName = settings.DiyanetDistrictName,
+                    };
+                    break;
                 default:
                     return null;
             }
@@ -590,6 +610,7 @@ namespace AwqatSalaat.ViewModels
             request.GetEntireMonth = getEntireMonth && settings.Service != PrayerTimesService.QCH;
             request.Method = settings.CalculationMethod;
             request.JuristicSchool = settings.School;
+            request.HighLatitudeMethod = settings.HighLatitudeMethod;
 
             if (settings.LocationDetection != LocationDetectionMode.ByCountryCode)
             {

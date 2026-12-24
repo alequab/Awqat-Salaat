@@ -14,10 +14,21 @@ namespace AwqatSalaat.Services.SalahHour
             // HttpUtility.ParseQueryString method actually returns an internal HttpValueCollection object
             // rather than a regular NameValueCollection
             var query = HttpUtility.ParseQueryString("");
-            query["show_entire_month"] = GetEntireMonth.ToString();
+            // Salah Hour returns the whole month whenever show_entire_month is present, even when it is False
+            if (GetEntireMonth)
+            {
+                query["show_entire_month"] = "True";
+            }
+
             query["date"] = Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             query["time_format"] = "0";
             query["juristic"] = JuristicSchool.ToString("D");
+
+            if (HighLatitudeMethod != Data.HighLatitudeMethod.Default)
+            {
+                // Salah Hour's high_latitude values match the enum (1 midnight, 2 one seventh, 3 angle)
+                query["high_latitude"] = HighLatitudeMethod.ToString("D");
+            }
 
             if (UseCoordinates)
             {

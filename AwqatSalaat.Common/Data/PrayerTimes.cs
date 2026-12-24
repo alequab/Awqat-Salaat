@@ -25,14 +25,28 @@ namespace AwqatSalaat.Data
         /// <summary>
         /// For services that give clock times only: at high latitudes in summer, Isha can be after midnight
         /// (e.g. 00:50 in Stockholm in June). Such a time belongs to the next day, not to the morning of this one.
+        /// The same goes for Maghrib (e.g. 00:04 in Reykjavik), and a Fajr before midnight belongs to the day before.
         /// </summary>
         internal static void MoveIshaAfterMidnight(Dictionary<string, DateTime> times)
         {
-            if (times.TryGetValue(nameof(Maghrib), out var maghrib)
-                && times.TryGetValue(nameof(Isha), out var isha)
-                && isha < maghrib)
+            if (!times.TryGetValue(nameof(Dhuhr), out var dhuhr))
+            {
+                return;
+            }
+
+            if (times.TryGetValue(nameof(Maghrib), out var maghrib) && maghrib < dhuhr)
+            {
+                times[nameof(Maghrib)] = maghrib.AddDays(1);
+            }
+
+            if (times.TryGetValue(nameof(Isha), out var isha) && isha < dhuhr)
             {
                 times[nameof(Isha)] = isha.AddDays(1);
+            }
+
+            if (times.TryGetValue(nameof(Fajr), out var fajr) && fajr > dhuhr)
+            {
+                times[nameof(Fajr)] = fajr.AddDays(-1);
             }
         }
 

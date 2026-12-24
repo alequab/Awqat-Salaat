@@ -39,7 +39,6 @@ namespace AwqatSalaat.Services.SalahHour
             else
             {
                 var res = await GetDataAsync<SingleDayResponse>(req);
-                res.Times.Adjust(request.Date);
                 var dict = new Dictionary<DateTime, PrayerTimes>
                 {
                     [request.Date] = res.Times,

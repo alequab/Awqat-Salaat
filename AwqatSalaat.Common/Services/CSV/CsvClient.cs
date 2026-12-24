@@ -58,7 +58,7 @@ namespace AwqatSalaat.Services.CSV
                                     }
                                     else
                                     {
-                                        date = DateTime.Parse(record.Date, dateCulture);
+                                        date = ParseDate(record.Date, dateCulture, req.Date.Year);
                                     }
                                 }
                                 catch
@@ -158,6 +158,14 @@ namespace AwqatSalaat.Services.CSV
             culture.DateTimeFormat.MonthDayPattern = pc.DateTimeFormat.MonthDayPattern;
 
             return culture;
+        }
+
+        private static DateTime ParseDate(string text, CultureInfo culture, int year)
+        {
+            var date = DateTime.Parse(text, culture);
+
+            // DateTime.Parse takes the current year if the text has none (e.g. "1-Jan"), which is the case if a year can be added to it
+            return DateTime.TryParse($"{text} {year}", culture, DateTimeStyles.None, out _) ? new DateTime(year, date.Month, date.Day) : date;
         }
 
         private static DateTime ParseTimeToLocal(string time, DateTime baseDate)

@@ -164,7 +164,8 @@ namespace AwqatSalaat.UI.Views
 
         private void ViewModel_NearNotificationStarted()
         {
-            reminderSoundFile = ViewModel.WidgetSettings.Settings.NotificationSoundFilePath;
+            // The timer raises this event on its own thread, where WPF doesn't allow reading DataContext (ViewModel)
+            reminderSoundFile = Properties.Settings.Default.NotificationSoundFilePath;
 
             Dispatcher.BeginInvoke(new Action(() =>
             {

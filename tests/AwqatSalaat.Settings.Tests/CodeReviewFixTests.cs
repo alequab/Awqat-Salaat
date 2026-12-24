@@ -93,22 +93,22 @@ namespace AwqatSalaat.Settings.Tests
         }
 
         [Theory]
-        [InlineData("ar-SA", "2026-01-05")]
-        [InlineData("ar-SA", "05/01/2026")]
-        [InlineData("ar-SA", "1447-07-16")] // the same day in the PC's calendar (Umm Al-Qura)
-        [InlineData("ar-SA", "16/07/1447")]
-        [InlineData("fa-IR", "2026-01-05")]
-        [InlineData("th-TH", "2026-01-05")]
-        [InlineData("th-TH", "2569-01-05")]
-        [InlineData("ar-DZ", "05/01/2026")]
-        [InlineData("en-US", "01/05/2026")]
-        public void Csv_DateColumn_IsReadWithTheCalendarOfThePcOrTheGregorianOne(string pcCulture, string text)
+        [InlineData("ar-SA", null, "2026-01-05")]
+        [InlineData("ar-SA", null, "05/01/2026")]
+        [InlineData("ar-SA", "MM/dd/yyyy", "01/05/2026")] // the user chose this format in Windows
+        [InlineData("fa-IR", null, "2026-01-05")]
+        [InlineData("th-TH", null, "2026-01-05")]
+        [InlineData("ar-DZ", null, "05/01/2026")]
+        [InlineData("en-US", null, "01/05/2026")]
+        public void Csv_DateColumn_IsReadWithTheGregorianCalendar(string pcCulture, string pcFormat, string text)
         {
             var culture = CultureInfo.CurrentCulture;
 
             try
             {
-                CultureInfo.CurrentCulture = new CultureInfo(pcCulture);
+                var pc = new CultureInfo(pcCulture);
+                pc.DateTimeFormat.ShortDatePattern = pcFormat ?? pc.DateTimeFormat.ShortDatePattern;
+                CultureInfo.CurrentCulture = pc;
                 var request = Request(WriteCsv(text + ",,05:30,07:00,12:00,14:30,17:00,18:30"), new DateTime(2026, 1, 5), hasDateColumn: true);
                 request.ColumnsMap["Date"] = 0;
 

@@ -57,7 +57,7 @@ namespace AwqatSalaat.Services.CSV
                                     }
                                     else
                                     {
-                                        date = ParseDate(record.Date, req.Date.Year);
+                                        date = ParseDate(record.Date);
                                     }
                                 }
                                 catch
@@ -137,9 +137,9 @@ namespace AwqatSalaat.Services.CSV
             return new Data.PrayerTimes(dayTimes);
         }
 
-        // The date is written in the format of the PC. Some PCs don't use the Gregorian calendar (e.g. Hijri in Saudi Arabia),
-        // and the file may follow either of them, so the Gregorian calendar is tried when the PC's one gives another year.
-        private static DateTime ParseDate(string text, int expectedYear)
+        // The date is written in the format of the PC, but always with the Gregorian calendar,
+        // even on PCs that use another one (e.g. Hijri in Saudi Arabia)
+        private static DateTime ParseDate(string text)
         {
             var culture = CultureInfo.CurrentCulture;
 
@@ -148,13 +148,11 @@ namespace AwqatSalaat.Services.CSV
                 return DateTime.Parse(text, culture);
             }
 
-            if (DateTime.TryParse(text, culture, DateTimeStyles.None, out var date) && Math.Abs(date.Year - expectedYear) <= 1)
-            {
-                return date;
-            }
-
+            // Another calendar brings its own format (month first for ar-SA in .NET Framework), so keep the one of the PC
+            var format = culture.DateTimeFormat.ShortDatePattern;
             culture = (CultureInfo)culture.Clone();
             culture.DateTimeFormat.Calendar = culture.OptionalCalendars.OfType<GregorianCalendar>().First();
+            culture.DateTimeFormat.ShortDatePattern = format;
 
             return DateTime.Parse(text, culture);
         }

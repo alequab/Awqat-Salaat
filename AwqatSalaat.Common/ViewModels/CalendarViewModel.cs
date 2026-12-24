@@ -52,6 +52,21 @@ namespace AwqatSalaat.ViewModels
             hijriMonth = cal.GetMonth(currentDate);
         }
 
+        /// <summary>
+        /// The user can't change these for a CSV file, so they may still have the values that were chosen for another service.
+        /// </summary>
+        public void ResetForCsv(bool isMonthly)
+        {
+            UseGregorianCalendar = true;
+            UseHijriCalendar = false;
+            GregorianYear = TimeStamp.Date.Year;
+
+            if (isMonthly)
+            {
+                GregorianMonth = TimeStamp.Date.Month;
+            }
+        }
+
         private async void RefreshExecute(object obj)
         {
             try
@@ -64,19 +79,6 @@ namespace AwqatSalaat.ViewModels
                 IServiceClient serviceClient = GetServiceClient(Settings.Service);
                 DateTime dateTime;
                 Calendar calendar = GetHijriCalendar();
-
-                if (Settings.Service == PrayerTimesService.CSV)
-                {
-                    // The user can't change these for a CSV file, so they may still have the values that were chosen for another service
-                    UseGregorianCalendar = true;
-                    UseHijriCalendar = false;
-                    GregorianYear = TimeStamp.Date.Year;
-
-                    if (Settings.CSV_Range == Configurations.CsvImportRange.Month)
-                    {
-                        GregorianMonth = TimeStamp.Date.Month;
-                    }
-                }
 
                 if (useGregorianCalendar)
                 {

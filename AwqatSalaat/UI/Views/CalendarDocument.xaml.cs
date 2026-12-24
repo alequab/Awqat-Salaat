@@ -99,7 +99,7 @@ namespace AwqatSalaat.UI.Views
         {
             Log.Information("[Calendar document] Updating location text");
 
-            LocationText = Source?.Location ?? LocationText;
+            LocationText = Source is null ? LocationText : Source.Location ?? string.Empty;
         }
 
         private void UpdateDisplayedDates()
